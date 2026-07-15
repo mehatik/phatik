@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MEHATIK — Photographer | Video Editor | Web Developer | Graphics Designer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --glass-bg:rgba(255,255,255,0.06);--glass-border:rgba(255,255,255,0.1);--glass-hover:rgba(255,255,255,0.12);
+      --blue:#2997FF;--purple:#BF5AF2;--pink:#FF375F;--orange:#FF9F0A;--cyan:#64D2FF;--teal:#30D5C8;--lime:#A8E06C;
+      --text-1:#F5F5F7;--text-2:rgba(245,245,247,0.6);--text-3:rgba(245,245,247,0.3);
+    }
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:'Outfit',sans-serif;background:#000;color:var(--text-1);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+
+    /* LIQUID BG */
+    .liquid-bg{position:fixed;inset:0;z-index:0;overflow:hidden}
+    .liquid-orb{position:absolute;border-radius:50%;filter:blur(130px);opacity:0.45;animation:liquidDrift 14s ease-in-out infinite alternate}
+    @keyframes liquidDrift{0%{transform:translate(0,0) scale(1)}33%{transform:translate(50px,-70px) scale(1.2)}66%{transform:translate(-40px,50px) scale(0.85)}100%{transform:translate(-20px,-30px) scale(1.08)}}
+
+    /* GLASS */
+    .glass{background:var(--glass-bg);backdrop-filter:blur(40px) saturate(180%);-webkit-backdrop-filter:blur(40px) saturate(180%);border:1px solid var(--glass-border)}
+    .glass-strong{background:rgba(255,255,255,0.1);backdrop-filter:blur(60px) saturate(200%);-webkit-backdrop-filter:blur(60px) saturate(200%);border:1px solid rgba(255,255,255,0.16)}
+    .glass-subtle{background:rgba(255,255,255,0.03);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.05)}
+    .glass-glow{transition:all .5s cubic-bezier(.16,1,.3,1)}
+    .glass-glow:hover{background:var(--glass-hover);border-color:rgba(255,255,255,0.2);box-shadow:0 8px 40px rgba(41,151,255,0.1),inset 0 1px 0 rgba(255,255,255,0.08);transform:translateY(-4px)}
+
+    /* LIQUID TEXT */
+    .liquid-text{background:linear-gradient(135deg,#2997FF,#BF5AF2,#FF375F,#FF9F0A,#30D5C8);background-size:300% 300%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:liqGrad 6s ease infinite}
+    @keyframes liqGrad{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+    .grad-blue{background:linear-gradient(135deg,#2997FF,#64D2FF);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .grad-purple{background:linear-gradient(135deg,#BF5AF2,#FF375F);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .grad-warm{background:linear-gradient(135deg,#FF9F0A,#FF375F);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .grad-teal{background:linear-gradient(135deg,#30D5C8,#64D2FF);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+
+    /* ANIMATIONS */
+    @keyframes fadeUp{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-20px)}}
+    @keyframes shimmer{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.5)}}
+    @keyframes morphBlob{0%,100%{border-radius:60% 40% 30% 70%/60% 30% 70% 40%}25%{border-radius:30% 60% 70% 40%/50% 60% 30% 60%}50%{border-radius:50% 60% 30% 60%/30% 40% 70% 60%}75%{border-radius:60% 30% 60% 40%/70% 50% 40% 60%}}
+    @keyframes typingCursor{0%,100%{opacity:1}50%{opacity:0}}
+    @keyframes marquee{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+    @keyframes cubeRot{0%{transform:rotateX(0) rotateY(0)}100%{transform:rotateX(360deg) rotateY(360deg)}}
+    @keyframes orbitDot{to{transform:rotate(360deg) translateX(var(--orbit-r,140px)) rotate(-360deg)}}
+
+    .au{opacity:0}.au.vis{animation:fadeUp 1s cubic-bezier(.16,1,.3,1) forwards}
+    .d1{animation-delay:.1s}.d2{animation-delay:.2s}.d3{animation-delay:.3s}.d4{animation-delay:.4s}.d5{animation-delay:.5s}.d6{animation-delay:.6s}.d7{animation-delay:.7s}
+    .float{animation:float 6s ease-in-out infinite}
+
+    /* LIQUID BORDER */
+    .liq-border{position:relative;overflow:hidden;border-radius:24px}
+    .liq-border::before{content:'';position:absolute;inset:0;border-radius:24px;padding:1px;background:linear-gradient(135deg,rgba(41,151,255,.3),rgba(191,90,242,.3),rgba(255,55,95,.3),rgba(48,213,200,.3));background-size:300% 300%;animation:liqGrad 6s ease infinite;-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+
+    /* SHINE */
+    .shine{position:relative;overflow:hidden}
+    .shine::after{content:'';position:absolute;top:0;left:0;width:50%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.06),transparent);animation:shimmer 4s ease-in-out infinite;pointer-events:none}
+
+    /* 3D CUBE */
+    .cube{width:50px;height:50px;transform-style:preserve-3d;animation:cubeRot 12s linear infinite}
+    .cube .f{position:absolute;width:50px;height:50px;border:1px solid rgba(41,151,255,.2);background:rgba(41,151,255,.03)}
+    .cube .ff{transform:translateZ(25px)}.cube .fb{transform:rotateY(180deg) translateZ(25px)}
+    .cube .fr{transform:rotateY(90deg) translateZ(25px)}.cube .fl{transform:rotateY(-90deg) translateZ(25px)}
+    .cube .ft{transform:rotateX(90deg) translateZ(25px)}.cube .fbo{transform:rotateX(-90deg) translateZ(25px)}
+
+    /* SKILL BAR */
+    .skill-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--blue),var(--purple),var(--pink));background-size:200% 100%;animation:liqGrad 3s ease infinite;transition:width 1.5s cubic-bezier(.16,1,.3,1);width:0}
+
+    /* PROGRESS */
+    .liq-progress{height:4px;border-radius:2px;background:rgba(255,255,255,.06);overflow:hidden}
+    .liq-progress-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--blue),var(--purple),var(--pink));background-size:200% 100%;animation:liqGrad 3s ease infinite;transition:width 1.5s cubic-bezier(.16,1,.3,1);width:0}
+
+    /* PROJECT CARD */
+    .proj-card{transition:all .5s cubic-bezier(.16,1,.3,1)}.proj-card:hover{transform:translateY(-8px)}
+    .proj-card:hover .proj-img{transform:scale(1.06);filter:brightness(.85) grayscale(0)}
+    .proj-card:hover .proj-arrow{transform:translate(0,0);opacity:1}
+    .proj-img{transition:all .7s cubic-bezier(.16,1,.3,1);filter:grayscale(.5) brightness(.7)}
+    .proj-arrow{transform:translate(-8px,8px);opacity:0;transition:all .4s ease}
+
+    /* CURSOR */
+    .cur-dot{position:fixed;width:8px;height:8px;background:var(--blue);border-radius:50%;pointer-events:none;z-index:99997;transition:transform .15s;mix-blend-mode:screen}
+    .cur-ring{position:fixed;width:40px;height:40px;border:1px solid rgba(41,151,255,.4);border-radius:50%;pointer-events:none;z-index:99996;transition:all .25s ease}
+    .cur-glow{position:fixed;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(41,151,255,.06) 0%,transparent 70%);pointer-events:none;z-index:99995;transform:translate(-50%,-50%)}
+
+    /* TILT */
+    .tilt{transition:transform .15s ease}
+
+    /* NAV */
+    .nav-g{background:rgba(0,0,0,.5);backdrop-filter:blur(40px) saturate(180%);-webkit-backdrop-filter:blur(40px) saturate(180%);border-bottom:1px solid rgba(255,255,255,.05)}
+    .nav-g.scrolled{background:rgba(0,0,0,.85);border-bottom-color:rgba(255,255,255,.1)}
+
+    /* SCROLLBAR */
+    ::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:10px}
+
+    /* CANVAS */
+    #heroCanvas{position:absolute;top:0;left:0;width:100%;height:100%;z-index:1}
+
+    /* MORPH BLOB */
+    .morph-blob{animation:morphBlob 8s ease-in-out infinite}
+
+    /* ORBIT */
+    .orbit-ring{border:1px solid rgba(255,255,255,.06);border-radius:50%;position:absolute}
+    .orbit-dot{position:absolute;width:6px;height:6px;border-radius:50%;top:50%;left:50%;margin:-3px 0 0 -3px;animation:orbitDot var(--orbit-dur,10s) linear infinite}
+
+    /* ROLE ICONS */
+    .role-icon { 
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      margin-right: 10px;
+    }
+
+    @media(max-width:767px){.cur-dot,.cur-ring,.cur-glow{display:none!important}.cube{width:35px;height:35px}.cube .f{width:35px;height:35px}.cube .ff{transform:translateZ(17.5px)}.cube .fb{transform:rotateY(180deg) translateZ(17.5px)}.cube .fr{transform:rotateY(90deg) translateZ(17.5px)}.cube .fl{transform:rotateY(-90deg) translateZ(17.5px)}.cube .ft{transform:rotateX(90deg) translateZ(17.5px)}.cube .fbo{transform:rotateX(-90deg) translateZ(17.5px)}}
+  </style>
+</head>
+<body id="home">
+
+<!-- CURSOR -->
+<div class="cur-dot" id="cDot"></div>
+<div class="cur-ring" id="cRing"></div>
+<div class="cur-glow" id="cGlow"></div>
+
+<!-- LIQUID BG -->
+<div class="liquid-bg">
+  <div class="liquid-orb" style="width:650px;height:650px;background:var(--blue);top:-15%;left:-10%"></div>
+  <div class="liquid-orb" style="width:550px;height:550px;background:var(--purple);top:25%;right:-12%;animation-delay:-3s"></div>
+  <div class="liquid-orb" style="width:450px;height:450px;background:var(--pink);bottom:5%;left:15%;animation-delay:-6s"></div>
+  <div class="liquid-orb" style="width:350px;height:350px;background:var(--orange);top:55%;left:-8%;animation-delay:-9s;opacity:.25"></div>
+  <div class="liquid-orb" style="width:300px;height:300px;background:var(--teal);bottom:-8%;right:15%;animation-delay:-4s;opacity:.25"></div>
+  <div class="liquid-orb" style="width:250px;height:250px;background:var(--lime);top:10%;right:30%;animation-delay:-7s;opacity:.15"></div>
+</div>
+
+<!-- NAV -->
+<nav id="nav" class="fixed top-0 left-0 w-full z-50 nav-g transition-all duration-500">
+  <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+    <a href="#home" class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white text-[10px] font-bold">MEH</div>
+      <span class="text-sm font-semibold tracking-tight hidden sm:block">ATIK.</span>
+    </a>
+    <div class="hidden md:flex items-center gap-7">
+      <a href="#about" class="text-xs font-medium tracking-wide text-white/40 hover:text-white transition-colors">About</a>
+      <a href="#services" class="text-xs font-medium tracking-wide text-white/40 hover:text-white transition-colors">Services</a>
+      <a href="#portfolio" class="text-xs font-medium tracking-wide text-white/40 hover:text-white transition-colors">Portfolio</a>
+      <a href="#journey" class="text-xs font-medium tracking-wide text-white/40 hover:text-white transition-colors">Journey</a>
+      <a href="#contact" class="text-xs font-medium tracking-wide text-white/40 hover:text-white transition-colors">Contact</a>
+    </div>
+    <div class="flex items-center gap-4">
+      <a href="#contact" class="text-xs font-semibold text-blue-400 hover:text-blue-300 transition-colors hidden sm:block">Hire Me</a>
+      <button id="mobBtn" class="md:hidden text-white/60"><i data-lucide="menu" class="w-5 h-5"></i></button>
+    </div>
+  </div>
+</nav>
+
+<!-- MOBILE MENU -->
+<div id="mobMenu" class="fixed inset-0 z-40 hidden flex-col items-center justify-center gap-7" style="background:rgba(0,0,0,.92);backdrop-filter:blur(40px);">
+  <button id="mobClose" class="absolute top-4 right-6 text-white/60"><i data-lucide="x" class="w-6 h-6"></i></button>
+  <a href="#about" class="ml text-2xl font-semibold text-white/50 hover:text-white transition-colors">About</a>
+  <a href="#services" class="ml text-2xl font-semibold text-white/50 hover:text-white transition-colors">Services</a>
+  <a href="#portfolio" class="ml text-2xl font-semibold text-white/50 hover:text-white transition-colors">Portfolio</a>
+  <a href="#journey" class="ml text-2xl font-semibold text-white/50 hover:text-white transition-colors">Journey</a>
+  <a href="#contact" class="ml text-2xl font-semibold text-white/50 hover:text-white transition-colors">Contact</a>
+</div>
+
+<!-- ==================== HERO ==================== -->
+<section class="relative z-10 min-h-screen flex flex-col items-center justify-center px-6 pt-24 pb-16">
+  <canvas id="heroCanvas"></canvas>
+  <div class="absolute inset-0 z-[2] bg-gradient-to-t from-black via-black/40 to-transparent"></div>
+
+  <!-- 3D CSS Cube -->
+  <div class="absolute top-[18%] right-[8%] z-[3] hidden lg:block float" style="perspective:800px;opacity:.4">
+    <div class="cube"><div class="f ff"></div><div class="f fb"></div><div class="f fr"></div><div class="f fl"></div><div class="f ft"></div><div class="f fbo"></div></div>
+  </div>
+  <!-- Morph blob -->
+  <div class="absolute top-[12%] right-[20%] z-[3] hidden lg:block float" style="animation-delay:-2s">
+    <div class="w-40 h-40 morph-blob opacity-15" style="background:var(--purple);filter:blur(3px)"></div>
+  </div>
+  <!-- Orbit rings -->
+  <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[1] hidden md:block pointer-events-none">
+    <div class="orbit-ring w-[350px] h-[350px] -translate-x-1/2 -translate-y-1/2" style="animation:spin 30s linear infinite"></div>
+    <div class="orbit-ring w-[550px] h-[550px] -translate-x-1/2 -translate-y-1/2" style="animation:spin 42s linear infinite reverse"></div>
+    <div class="orbit-ring w-[750px] h-[750px] -translate-x-1/2 -translate-y-1/2" style="animation:spin 55s linear infinite"></div>
+    <div class="orbit-dot bg-blue-400/60" style="--orbit-r:175px;--orbit-dur:30s;box-shadow:0 0 8px var(--blue)"></div>
+    <div class="orbit-dot bg-purple-400/60" style="--orbit-r:275px;--orbit-dur:42s;box-shadow:0 0 8px var(--purple)"></div>
+    <div class="orbit-dot bg-pink-400/60" style="--orbit-r:375px;--orbit-dur:55s;box-shadow:0 0 8px var(--pink)"></div>
+  </div>
+  <!-- Second cube -->
+  <div class="absolute bottom-[20%] left-[8%] z-[3] hidden lg:block float" style="perspective:800px;opacity:.25;animation-delay:-3s">
+    <div class="cube" style="animation-duration:18s;animation-direction:reverse"><div class="f ff" style="border-color:rgba(191,90,242,.2);background:rgba(191,90,242,.03)"></div><div class="f fb" style="border-color:rgba(191,90,242,.2);background:rgba(191,90,242,.03)"></div><div class="f fr" style="border-color:rgba(191,90,242,.2);background:rgba(191,90,242,.03)"></div><div class="f fl" style="border-color:rgba(191,90,242,.2);background:rgba(191,90,242,.03)"></div><div class="f ft" style="border-color:rgba(191,90,242,.2);background:rgba(191,90,242,.03)"></div><div class="f fbo" style="border-color:rgba(191,90,242,.2);background:rgba(191,90,242,.03)"></div></div>
+  </div>
+
+  <div class="relative z-20 text-center max-w-3xl mx-auto">
+    <p class="au text-xs tracking-[6px] uppercase text-white/25 mb-6">Photographer • Video Editor • Web Developer • Graphics Designer</p>
+    <h1 class="au d1 text-5xl md:text-7xl lg:text-[110px] font-bold tracking-tight leading-[.9]">
+      I'm <span class="liquid-text" id="typingText">Mehatik</span><span style="animation:typingCursor .7s step-end infinite;color:var(--blue)">|</span>
+    </h1>
+    <p class="au d2 text-lg md:text-xl text-white/40 mt-6 font-light leading-relaxed max-w-xl mx-auto">
+      One person, four creative powers. Capturing moments, crafting visuals, building digital experiences.
+    </p>
+    <div class="au d3 flex flex-wrap justify-center gap-4 mt-10">
+      <a href="#portfolio" class="inline-flex items-center gap-2 px-7 py-3.5 rounded-full text-xs font-semibold tracking-wide text-black bg-white hover:bg-white/90 transition-all duration-300 hover:scale-105">
+        View My Work <i data-lucide="arrow-down-right" class="w-3.5 h-3.5"></i>
+      </a>
+      <a href="#contact" class="inline-flex items-center gap-2 px-7 py-3.5 rounded-full text-xs font-semibold tracking-wide text-white glass hover:bg-white/12 transition-all duration-300 hover:scale-105">
+        Say Hello <i data-lucide="hand-metal" class="w-3.5 h-3.5"></i>
+      </a>
+    </div>
+    <div class="au d4 flex flex-wrap justify-center gap-8 mt-14">
+      <div><p class="text-2xl font-bold grad-blue">6+</p><p class="text-[9px] tracking-[2px] uppercase text-white/20 mt-1">Years</p></div>
+      <div class="w-px h-10 bg-white/10"></div>
+      <div><p class="text-2xl font-bold grad-purple">85+</p><p class="text-[9px] tracking-[2px] uppercase text-white/20 mt-1">Projects</p></div>
+      <div class="w-px h-10 bg-white/10"></div>
+      <div><p class="text-2xl font-bold grad-warm">50+</p><p class="text-[9px] tracking-[2px] uppercase text-white/20 mt-1">Clients</p></div>
+      <div class="w-px h-10 bg-white/10"></div>
+      <div><p class="text-2xl font-bold grad-teal">12</p><p class="text-[9px] tracking-[2px] uppercase text-white/20 mt-1">Awards</p></div>
+    </div>
+  </div>
+  <div class="absolute bottom-8 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2 au d5">
+    <span class="text-[9px] tracking-[4px] uppercase text-white/12">Scroll</span>
+    <div class="w-px h-8 bg-gradient-to-b from-white/20 to-transparent"></div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<section class="relative z-10 py-4 overflow-hidden border-y border-white/5">
+  <div class="flex whitespace-nowrap" style="animation:marquee 25s linear infinite">
+    <span class="text-white/8 text-sm tracking-[6px] uppercase mx-8" style="font-weight:800">Mehatik</span><span class="text-blue-500/20 mx-3">✦</span>
+    <span class="text-white/8 text-sm tracking-[6px] uppercase mx-8">PHOTOGRAPHER</span><span class="text-purple-500/20 mx-3">✦</span>
+    <span class="text-white/8 text-sm tracking-[6px] uppercase mx-8">VIDEO EDITOR</span><span class="text-pink-500/20 mx-3">✦</span>
+    <span class="text-white/8 text-sm tracking-[6px] uppercase mx-8">WEB DEVELOPER</span><span class="text-orange-500/20 mx-3">✦</span>
+    <span class="text-white/8 text-sm tracking-[6px] uppercase mx-8">GRAPHICS DESIGNER</span><span class="text-teal-500/20 mx-3">✦</span>
+    <span class="text-white/8 text-sm tracking-[6px] uppercase mx-8">Mehatik</span><span class="text-blue-500/20 mx-3">✦</span>
+    <span class="text-white/8 text-sm tracking-[6px] uppercase mx-8">PHOTOGRAPHER</span><span class="text-purple-500/20 mx-3">✦</span>
+    <span class="text-white/8 text-sm tracking-[6px] uppercase mx-8">VIDEO EDITOR</span><span class="text-pink-500/20 mx-3">✦</span>
+    <span class="text-white/8 text-sm tracking-[6px] uppercase mx-8">WEB DEVELOPER</span><span class="text-orange-500/20 mx-3">✦</span>
+    <span class="text-white/8 text-sm tracking-[6px] uppercase mx-8">GRAPHICS DESIGNER</span><span class="text-teal-500/20 mx-3">✦</span>
+  </div>
+</section>
+
+<!-- ==================== ABOUT ==================== -->
+<section id="about" class="relative z-10 py-28 px-6">
+  <div class="max-w-6xl mx-auto grid lg:grid-cols-2 gap-16 items-center">
+    <div class="au relative">
+      <div class="liq-border glass rounded-3xl overflow-hidden" style="aspect-ratio:4/5">
+        <img src="https://i.pinimg.com/736x/24/a6/ef/24a6efefe18641ea299298606b72d1a7.jpg" alt="Mehatik" class="w-full h-full object-cover" style="filter:brightness(.85) contrast(1.05)">
+        <div class="absolute inset-0" style="background:linear-gradient(to top,rgba(0,0,0,.5) 0%,transparent 40%)"></div>
+        <div class="absolute bottom-6 left-6 right-6">
+          <p class="text-[9px] tracking-[3px] uppercase text-white/40">ME</p>
+          <p class="font-semibold">MD.MEHEDI HASAN ATIK</p>
+          <H6 class="text-[9px] tracking-[3px] uppercase text-white/40">photographer, editor, developer, designer</H6>
+        </div>
+      </div>
+      <!-- Floating badges -->
+      <div class="absolute -top-4 -right-4 glass-strong rounded-2xl px-5 py-3 float z-10">
+        <p class="text-[9px] tracking-[2px] uppercase text-white/35">Experience</p>
+        <p class="font-bold text-lg grad-blue">6+ Years</p>
+      </div>
+      <div class="absolute -bottom-4 -left-4 glass-strong rounded-2xl px-5 py-3 float z-10" style="animation-delay:-3s">
+        <p class="text-[9px] tracking-[2px] uppercase text-white/35">Projects</p>
+        <p class="font-bold text-lg grad-purple">85+ Done</p>
+      </div>
+      <!-- Mini cube -->
+      <div class="absolute -bottom-8 right-8 z-10 hidden lg:block" style="perspective:600px">
+        <div class="cube" style="width:30px;height:30px;animation-duration:15s"><div class="f ff" style="width:30px;height:30px;transform:translateZ(15px);border-color:rgba(255,55,95,.2);background:rgba(255,55,95,.03)"></div><div class="f fb" style="width:30px;height:30px;transform:rotateY(180deg) translateZ(15px);border-color:rgba(255,55,95,.2);background:rgba(255,55,95,.03)"></div><div class="f fr" style="width:30px;height:30px;transform:rotateY(90deg) translateZ(15px);border-color:rgba(255,55,95,.2);background:rgba(255,55,95,.03)"></div><div class="f fl" style="width:30px;height:30px;transform:rotateY(-90deg) translateZ(15px);border-color:rgba(255,55,95,.2);background:rgba(255,55,95,.03)"></div><div class="f ft" style="width:30px;height:30px;transform:rotateX(90deg) translateZ(15px);border-color:rgba(255,55,95,.2);background:rgba(255,55,95,.03)"></div><div class="f fbo" style="width:30px;height:30px;transform:rotateX(-90deg) translateZ(15px);border-color:rgba(255,55,95,.2);background:rgba(255,55,95,.03)"></div></div>
+      </div>
+    </div>
+    <div>
+      <p class="au text-xs tracking-[5px] uppercase text-blue-400/60 mb-4">01 — About</p>
+      <h2 class="au d1 text-4xl md:text-5xl font-bold tracking-tight leading-[1.05]">
+        Four skills,<br><span class="liquid-text">one creative mind.</span>
+      </h2>
+      <p class="au d2 text-white/40 mt-6 text-sm leading-[1.8]">
+       I'm a multi-disciplinary creative professional with 6+ years of experience across photography, video editing, web development, and graphics design. With a CS degree from BUET, I combine technical expertise with artistic vision to create compelling visual stories and immersive digital experiences.
+      </p>
+      <p class="au d3 text-white/35 mt-4 text-sm leading-[1.8]">
+       As a photographer, I capture moments that tell stories and evoke emotions. As a video editor, I transform raw footage into cinematic narratives. As a web developer, I build high-performance, interactive websites. As a graphics designer, I create visual identities that make brands stand out. This unique combination allows me to offer end-to-end creative solutions that few others can.
+      </p>
+      <blockquote class="au d4 border-l-2 border-purple-500 pl-6 py-2 mt-8">
+        <p class="text-lg font-light text-white/80 italic leading-relaxed">"Creativity is seeing what others see and thinking what no one else ever thought."</p>
+        <cite class="block mt-3 text-xs text-white/25 not-italic">— Albert Einstein</cite>
+      </blockquote>
+      <!-- Philosophy cards -->
+      <div class="au d5 grid grid-cols-4 gap-3 mt-8">
+        <div class="glass glass-glow rounded-2xl p-4 text-center">
+          <i data-lucide="camera" class="w-5 h-5 text-blue-400 mx-auto mb-2"></i>
+          <p class="text-[11px] font-semibold">Capture</p>
+        </div>
+        <div class="glass glass-glow rounded-2xl p-4 text-center">
+          <i data-lucide="film" class="w-5 h-5 text-purple-400 mx-auto mb-2"></i>
+          <p class="text-[11px] font-semibold">Edit</p>
+        </div>
+        <div class="glass glass-glow rounded-2xl p-4 text-center">
+          <i data-lucide="code-2" class="w-5 h-5 text-pink-400 mx-auto mb-2"></i>
+          <p class="text-[11px] font-semibold">Develop</p>
+        </div>
+        <div class="glass glass-glow rounded-2xl p-4 text-center">
+          <i data-lucide="palette" class="w-5 h-5 text-orange-400 mx-auto mb-2"></i>
+          <p class="text-[11px] font-semibold">Design</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SERVICES ==================== -->
+<section id="services" class="relative z-10 py-28 px-6">
+  <div class="max-w-6xl mx-auto">
+    <div class="text-center mb-16">
+      <p class="au text-xs tracking-[5px] uppercase text-purple-400/60 mb-4">02 — Services</p>
+      <h2 class="au d1 text-4xl md:text-6xl font-bold tracking-tight">What I <span class="grad-purple">Offer</span></h2>
+    </div>
+    <div class="grid md:grid-cols-2 gap-5">
+      <div class="au tilt glass glass-glow rounded-3xl p-7 shine" data-tilt>
+        <div class="flex items-center gap-3 mb-6">
+          <div class="w-11 h-11 rounded-xl glass-subtle flex items-center justify-center"><i data-lucide="camera" class="w-5 h-5 text-blue-400"></i></div>
+          <div><h3 class="text-sm font-semibold">Photography</h3><span class="text-[9px] tracking-[2px] uppercase text-white/20">Visual Storytelling</span></div>
+        </div>
+        <p class="text-white/35 text-sm leading-relaxed mb-6">Capturing moments that tell compelling stories. From product photography to portraits, events to landscapes - I create images that evoke emotions and leave lasting impressions.</p>
+        <div class="space-y-4">
+          <div><div class="flex justify-between text-xs mb-2"><span class="text-white/50">Portrait Photography</span><span class="grad-blue font-semibold">95%</span></div><div class="liq-progress"><div class="liq-progress-fill" data-w="95%"></div></div></div>
+          <div><div class="flex justify-between text-xs mb-2"><span class="text-white/50">Product Photography</span><span class="grad-blue font-semibold">92%</span></div><div class="liq-progress"><div class="liq-progress-fill" data-w="92%"></div></div></div>
+          <div><div class="flex justify-between text-xs mb-2"><span class="text-white/50">Event Photography</span><span class="grad-blue font-semibold">90%</span></div><div class="liq-progress"><div class="liq-progress-fill" data-w="90%"></div></div></div>
+          <div><div class="flex justify-between text-xs mb-2"><span class="text-white/50">Post-Processing</span><span class="grad-blue font-semibold">96%</span></div><div class="liq-progress"><div class="liq-progress-fill" data-w="96%"></div></div></div>
+        </div>
+      </div>
+      <div class="au d1 tilt glass glass-glow rounded-3xl p-7 shine" data-tilt>
+        <div class="flex items-center gap-3 mb-6">
+          <div class="w-11 h-11 rounded-xl glass-subtle flex items-center justify-center"><i data-lucide="film" class="w-5 h-5 text-purple-400"></i></div>
+          <div><h3 class="text-sm font-semibold">Video Editing</h3><span class="text-[9px] tracking-[2px] uppercase text-white/20">Cinematic Narratives</span></div>
+        </div>
+        <p class="text-white/35 text-sm leading-relaxed mb-6">Transforming raw footage into compelling visual stories. From color grading to motion graphics, I create videos that captivate audiences and effectively communicate your message.</p>
+        <div class="space-y-4">
+          <div><div class="flex justify-between text-xs mb-2"><span class="text-white/50">Color Grading</span><span class="grad-purple font-semibold">94%</span></div><div class="liq-progress"><div class="liq-progress-fill" data-w="94%"></div></div></div>
+          <div><div class="flex justify-between text-xs mb-2"><span class="text-white/50">Motion Graphics</span><span class="grad-purple font-semibold">88%</span></div><div class="liq-progress"><div class="liq-progress-fill" data-w="88%"></div></div></div>
+          <div><div class="flex justify-between text-xs mb-2"><span class="text-white/50">Sound Design</span><span class="grad-purple font-semibold">82%</span></div><div class="liq-progress"><div class="liq-progress-fill" data-w="82%"></div></div></div>
+          <div><div class="flex justify-between text-xs mb-2"><span class="text-white/50">Visual Effects</span><span class="grad-purple font-semibold">78%</span></div><div class="liq-progress"><div class="liq-progress-fill" data-w="78%"></div></div></div>
+        </div>
+      </div>
+      <div class="au d2 tilt glass glass-glow rounded-3xl p-7 shine" data-tilt>
+        <div class="flex items-center gap-3 mb-6">
+          <div class="w-11 h-11 rounded-xl glass-subtle flex items-center justify-center"><i data-lucide="code-2" class="w-5 h-5 text-pink-400"></i></div>
+          <div><h3 class="text-sm font-semibold">Web Development</h3><span class="text-[9px] tracking-[2px] uppercase text-white/20">Digital Experiences</span></div>
+        </div>
+        <p class="text-white/35 text-sm leading-relaxed mb-6">Building high-performance, interactive websites and web applications. From responsive designs to complex web apps, I create digital experiences that engage users and drive results.</p>
+        <div class="space-y-4">
+          <div><div class="flex justify-between text-xs mb-2"><span class="text-white/50">Frontend Development</span><span class="grad-warm font-semibold">95%</span></div><div class="liq-progress"><div class="liq-progress-fill" data-w="95%"></div></div></div>
+          <div><div class="flex justify-between text-xs mb-2"><span class="text-white/50">Backend Development</span><span class="grad-warm font-semibold">88%</span></div><div class="liq-progress"><div class="liq-progress-fill" data-w="88%"></div></div></div>
+          <div><div class="flex justify-between text-xs mb-2"><span class="text-white/50">3D Web Experiences</span><span class="grad-warm font-semibold">87%</span></div><div class="liq-progress"><div class="liq-progress-fill" data-w="87%"></div></div></div>
+          <div><div class="flex justify-between text-xs mb-2"><span class="text-white/50">Performance Optimization</span><span class="grad-warm font-semibold">92%</span></div><div class="liq-progress"><div class="liq-progress-fill" data-w="92%"></div></div></div>
+        </div>
+      </div>
+      <div class="au d3 tilt glass glass-glow rounded-3xl p-7 shine" data-tilt>
+        <div class="flex items-center gap-3 mb-6">
+          <div class="w-11 h-11 rounded-xl glass-subtle flex items-center justify-center"><i data-lucide="palette" class="w-5 h-5 text-orange-400"></i></div>
+          <div><h3 class="text-sm font-semibold">Graphics Design</h3><span class="text-[9px] tracking-[2px] uppercase text-white/20">Visual Identity</span></div>
+        </div>
+        <p class="text-white/35 text-sm leading-relaxed mb-6">Creating visual identities that make brands stand out. From logos to marketing materials, social media graphics to print designs - I craft visuals that communicate your brand's essence.</p>
+        <div class="space-y-4">
+          <div><div class="flex justify-between text-xs mb-2"><span class="text-white/50">Brand Identity</span><span class="grad-teal font-semibold">93%</span></div><div class="liq-progress"><div class="liq-progress-fill" data-w="93%"></div></div></div>
+          <div><div class="flex justify-between text-xs mb-2"><span class="text-white/50">Print Design</span><span class="grad-teal font-semibold">90%</span></div><div class="liq-progress"><div class="liq-progress-fill" data-w="90%"></div></div></div>
+          <div><div class="flex justify-between text-xs mb-2"><span class="text-white/50">Social Media Graphics</span><span class="grad-teal font-semibold">96%</span></div><div class="liq-progress"><div class="liq-progress-fill" data-w="96%"></div></div></div>
+          <div><div class="flex justify-between text-xs mb-2"><span class="text-white/50">UI/UX Design</span><span class="grad-teal font-semibold">91%</span></div><div class="liq-progress"><div class="liq-progress-fill" data-w="91%"></div></div></div>
+        </div>
+      </div>
+    </div>
+    <!-- Tool pills -->
+    <div class="au d4 mt-12 flex flex-wrap justify-center gap-3">
+      <span class="px-4 py-2 rounded-full glass-subtle text-xs text-blue-300/50 hover:text-blue-300 hover:border-blue-500/30 border border-transparent transition-all cursor-default">Adobe Photoshop</span>
+      <span class="px-4 py-2 rounded-full glass-subtle text-xs text-purple-300/50 hover:text-purple-300 hover:border-purple-500/30 border border-transparent transition-all cursor-default">Adobe Premiere Pro</span>
+      <span class="px-4 py-2 rounded-full glass-subtle text-xs text-pink-300/50 hover:text-pink-300 hover:border-pink-500/30 border border-transparent transition-all cursor-default">DaVinci Resolve</span>
+      <span class="px-4 py-2 rounded-full glass-subtle text-xs text-cyan-300/50 hover:text-cyan-300 hover:border-cyan-500/30 border border-transparent transition-all cursor-default">React</span>
+      <span class="px-4 py-2 rounded-full glass-subtle text-xs text-orange-300/50 hover:text-orange-300 hover:border-orange-500/30 border border-transparent transition-all cursor-default">Next.js</span>
+      <span class="px-4 py-2 rounded-full glass-subtle text-xs text-teal-300/50 hover:text-teal-300 hover:border-teal-500/30 border border-transparent transition-all cursor-default">Figma</span>
+      <span class="px-4 py-2 rounded-full glass-subtle text-xs text-blue-300/50 hover:text-blue-300 hover:border-blue-500/30 border border-transparent transition-all cursor-default">Adobe Lightroom</span>
+      <span class="px-4 py-2 rounded-full glass-subtle text-xs text-purple-300/50 hover:text-purple-300 hover:border-purple-500/30 border border-transparent transition-all cursor-default">After Effects</span>
+      <span class="px-4 py-2 rounded-full glass-subtle text-xs text-pink-300/50 hover:text-pink-300 hover:border-pink-500/30 border border-transparent transition-all cursor-default">Three.js</span>
+      <span class="px-4 py-2 rounded-full glass-subtle text-xs text-orange-300/50 hover:text-orange-300 hover:border-orange-500/30 border border-transparent transition-all cursor-default">Canva</span>
+      <span class="px-4 py-2 rounded-full glass-subtle text-xs text-teal-300/50 hover:text-teal-300 hover:border-teal-500/30 border border-transparent transition-all cursor-default">Node.js</span>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== PORTFOLIO ==================== -->
+<section id="portfolio" class="relative z-10 py-28 px-6">
+  <div class="max-w-6xl mx-auto">
+    <div class="flex flex-col md:flex-row md:items-end md:justify-between mb-14 gap-4">
+      <div>
+        <p class="au text-xs tracking-[5px] uppercase text-pink-400/60 mb-4">03 — Portfolio</p>
+        <h2 class="au d1 text-4xl md:text-6xl font-bold tracking-tight">Selected <span class="grad-warm">Works</span></h2>
+      </div>
+      <div class="au d2 flex flex-wrap gap-3">
+        <button class="portfolio-filter active px-4 py-2 rounded-full glass text-xs text-white/60 hover:text-white transition-colors" data-filter="all">All</button>
+        <button class="portfolio-filter px-4 py-2 rounded-full glass text-xs text-white/60 hover:text-white transition-colors" data-filter="photography">Photography</button>
+        <button class="portfolio-filter px-4 py-2 rounded-full glass text-xs text-white/60 hover:text-white transition-colors" data-filter="video">Video</button>
+        <button class="portfolio-filter px-4 py-2 rounded-full glass text-xs text-white/60 hover:text-white transition-colors" data-filter="web">Web</button>
+        <button class="portfolio-filter px-4 py-2 rounded-full glass text-xs text-white/60 hover:text-white transition-colors" data-filter="design">Design</button>
+      </div>
+    </div>
+    <div class="grid md:grid-cols-2 gap-5">
+      <!-- Featured Photography -->
+      <div class="au proj-card md:col-span-2 liq-border glass rounded-3xl cursor-pointer group portfolio-item" data-category="photography">
+        <div class="grid md:grid-cols-2">
+          <div class="aspect-video md:aspect-auto overflow-hidden rounded-t-[23px] md:rounded-l-[23px] md:rounded-tr-none"><img src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1200&q=80" alt="Mountain Photography" class="proj-img w-full h-full object-cover"></div>
+          <div class="p-8 md:p-12 flex flex-col justify-center">
+            <span class="text-blue-400 text-[10px] tracking-[3px] uppercase mb-3">Photography</span>
+            <h3 class="text-2xl font-bold tracking-tight group-hover:text-blue-400 transition-colors">Mountain Landscapes Collection</h3>
+            <p class="text-white/30 text-sm mt-3 leading-relaxed">A series of breathtaking mountain landscapes captured during a 3-week expedition across the Himalayas. Showcasing the raw beauty of nature through dramatic lighting and composition.</p>
+            <div class="flex flex-wrap gap-2 mt-5">
+              <span class="px-3 py-1 rounded-full glass-subtle text-[9px] tracking-wider uppercase text-white/30">Landscape</span>
+              <span class="px-3 py-1 rounded-full glass-subtle text-[9px] tracking-wider uppercase text-white/30">Nature</span>
+              <span class="px-3 py-1 rounded-full glass-subtle text-[9px] tracking-wider uppercase text-white/30">Expedition</span>
+            </div>
+            <div class="mt-5 inline-flex items-center gap-2 text-blue-400 text-xs font-semibold tracking-wider uppercase">View Project <i data-lucide="arrow-right" class="w-4 h-4 proj-arrow"></i></div>
+          </div>
+        </div>
+      </div>
+      <!-- Video Project -->
+      <div class="au d1 proj-card liq-border glass rounded-3xl cursor-pointer group overflow-hidden portfolio-item" data-category="video">
+        <div class="aspect-[4/3] overflow-hidden rounded-t-[23px]"><img src="https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1200&q=80" alt="Cinematic Video" class="proj-img w-full h-full object-cover"></div>
+        <div class="p-6">
+          <span class="text-purple-400 text-[10px] tracking-[3px] uppercase mb-2 block">Video Editing</span>
+          <h3 class="text-lg font-bold group-hover:text-purple-400 transition-colors">Brand Story: TechVenture</h3>
+          <p class="text-white/30 text-xs mt-2">Cinematic brand story with dynamic transitions, color grading, and motion graphics.</p>
+          <div class="mt-4 inline-flex items-center gap-2 text-purple-400 text-xs font-semibold">View <i data-lucide="arrow-right" class="w-3 h-3 proj-arrow"></i></div>
+        </div>
+      </div>
+      <!-- Web Project -->
+      <div class="au d2 proj-card liq-border glass rounded-3xl cursor-pointer group overflow-hidden portfolio-item" data-category="web">
+        <div class="aspect-[4/3] overflow-hidden rounded-t-[23px]"><img src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1200&q=80" alt="Web Development" class="proj-img w-full h-full object-cover"></div>
+        <div class="p-6">
+          <span class="text-pink-400 text-[10px] tracking-[3px] uppercase mb-2 block">Web Development</span>
+          <h3 class="text-lg font-bold group-hover:text-pink-400 transition-colors">E-Commerce Platform</h3>
+          <p class="text-white/30 text-xs mt-2">High-performance e-commerce platform with 3D product viewers and seamless checkout.</p>
+          <div class="mt-4 inline-flex items-center gap-2 text-pink-400 text-xs font-semibold">View <i data-lucide="arrow-right" class="w-3 h-3 proj-arrow"></i></div>
+        </div>
+      </div>
+      <!-- Design Project -->
+      <div class="au d3 proj-card liq-border glass rounded-3xl cursor-pointer group overflow-hidden portfolio-item" data-category="design">
+        <div class="aspect-[4/3] overflow-hidden rounded-t-[23px]"><img src="https://images.unsplash.com/photo-1558655146-9f40138edfeb?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1200&q=80" alt="Brand Identity" class="proj-img w-full h-full object-cover"></div>
+        <div class="p-6">
+          <span class="text-orange-400 text-[10px] tracking-[3px] uppercase mb-2 block">Graphics Design</span>
+          <h3 class="text-lg font-bold group-hover:text-orange-400 transition-colors">Vertex Studio Branding</h3>
+          <p class="text-white/30 text-xs mt-2">Complete brand identity including logo, color palette, typography, and marketing materials.</p>
+          <div class="mt-4 inline-flex items-center gap-2 text-orange-400 text-xs font-semibold">View <i data-lucide="arrow-right" class="w-3 h-3 proj-arrow"></i></div>
+        </div>
+      </div>
+      <!-- Photography Project -->
+      <div class="au d4 proj-card liq-border glass rounded-3xl cursor-pointer group overflow-hidden portfolio-item" data-category="photography">
+        <div class="aspect-[4/3] overflow-hidden rounded-t-[23px]"><img src="https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1200&q=80" alt="Portrait Photography" class="proj-img w-full h-full object-cover"></div>
+        <div class="p-6">
+          <span class="text-teal-400 text-[10px] tracking-[3px] uppercase mb-2 block">Photography</span>
+          <h3 class="text-lg font-bold group-hover:text-teal-400 transition-colors">Creative Portraits Series</h3>
+          <p class="text-white/30 text-xs mt-2">Artistic portrait series exploring identity and emotion through creative lighting and composition.</p>
+          <div class="mt-4 inline-flex items-center gap-2 text-teal-400 text-xs font-semibold">View <i data-lucide="arrow-right" class="w-3 h-3 proj-arrow"></i></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== PROCESS ==================== -->
+<section class="relative z-10 py-28 px-6">
+  <div class="max-w-6xl mx-auto">
+    <div class="liq-border glass-strong rounded-[32px] p-8 md:p-16 text-center relative overflow-hidden">
+      <div class="absolute w-72 h-72 rounded-full top-[-20%] left-[-10%] pointer-events-none" style="background:var(--blue);filter:blur(80px);opacity:.15"></div>
+      <div class="absolute w-56 h-56 rounded-full bottom-[-10%] right-[-5%] pointer-events-none" style="background:var(--purple);filter:blur(80px);opacity:.15"></div>
+      <div class="relative z-10">
+        <p class="au text-xs tracking-[5px] uppercase text-cyan-400/60 mb-4">04 — Process</p>
+        <h2 class="au d1 text-4xl md:text-6xl font-bold tracking-tight">How I <span class="liquid-text">Work</span></h2>
+        <p class="au d2 text-white/35 mt-5 max-w-2xl mx-auto text-sm leading-relaxed">A streamlined process that ensures quality results across all my services.</p>
+        <div class="au d3 grid grid-cols-2 md:grid-cols-4 gap-4 mt-12">
+          <div class="glass-subtle rounded-2xl p-5 text-center hover:bg-white/6 transition-colors">
+            <div class="w-12 h-12 rounded-full bg-blue-500/10 flex items-center justify-center mx-auto mb-3">
+              <span class="text-blue-400 font-bold">01</span>
+            </div>
+            <p class="text-xs font-semibold">DISCOVERY</p>
+            <p class="text-[10px] text-white/20 mt-1">Understanding your vision</p>
+          </div>
+          <div class="glass-subtle rounded-2xl p-5 text-center hover:bg-white/6 transition-colors">
+            <div class="w-12 h-12 rounded-full bg-purple-500/10 flex items-center justify-center mx-auto mb-3">
+              <span class="text-purple-400 font-bold">02</span>
+            </div>
+            <p class="text-xs font-semibold">PLANNING</p>
+            <p class="text-[10px] text-white/20 mt-1">Creating the blueprint</p>
+          </div>
+          <div class="glass-subtle rounded-2xl p-5 text-center hover:bg-white/6 transition-colors">
+            <div class="w-12 h-12 rounded-full bg-pink-500/10 flex items-center justify-center mx-auto mb-3">
+              <span class="text-pink-400 font-bold">03</span>
+            </div>
+            <p class="text-xs font-semibold">EXECUTION</p>
+            <p class="text-[10px] text-white/20 mt-1">Bringing ideas to life</p>
+          </div>
+          <div class="glass-subtle rounded-2xl p-5 text-center hover:bg-white/6 transition-colors">
+            <div class="w-12 h-12 rounded-full bg-orange-500/10 flex items-center justify-center mx-auto mb-3">
+              <span class="text-orange-400 font-bold">04</span>
+            </div>
+            <p class="text-xs font-semibold">DELIVERY</p>
+            <p class="text-[10px] text-white/20 mt-1">Final refinements & launch</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== JOURNEY ==================== -->
+<section id="journey" class="relative z-10 py-28 px-6">
+  <div class="max-w-4xl mx-auto">
+    <div class="text-center mb-16">
+      <p class="au text-xs tracking-[5px] uppercase text-orange-400/60 mb-4">05 — Journey</p>
+      <h2 class="au d1 text-4xl md:text-5xl font-bold tracking-tight">My <span class="grad-warm">Path</span></h2>
+    </div>
+    <div class="relative">
+      <div class="absolute left-4 md:left-1/2 md:-translate-x-px top-0 bottom-0 w-0.5" style="background:linear-gradient(to bottom,transparent,var(--blue),var(--purple),var(--pink),transparent)"></div>
+      <div class="au relative flex flex-col md:flex-row items-start mb-16 group">
+        <div class="md:w-1/2 md:pr-12 md:text-right pl-12 md:pl-0">
+          <span class="text-blue-400 text-xs font-semibold tracking-wider uppercase">2024 — Now</span>
+          <h3 class="text-xl font-bold mt-2 group-hover:text-blue-400 transition-colors">Creative Director</h3>
+          <p class="text-white/25 text-[10px] tracking-wider uppercase mt-1">Freelance — Remote</p>
+          <p class="text-white/30 text-sm mt-2 leading-relaxed">Leading creative projects across photography, video, web, and design for diverse clients worldwide.</p>
+        </div>
+        <div class="absolute left-2.5 md:left-1/2 md:-translate-x-1/2 top-0 w-3 h-3 rounded-full bg-blue-500 border-2 border-black z-10 group-hover:scale-150 transition-transform"></div>
+        <div class="md:w-1/2 md:pl-12 hidden md:block"></div>
+      </div>
+      <div class="au d1 relative flex flex-col md:flex-row-reverse items-start mb-16 group">
+        <div class="md:w-1/2 md:pl-12 pl-12">
+          <span class="text-purple-400 text-xs font-semibold tracking-wider uppercase">2022 — 2024</span>
+          <h3 class="text-xl font-bold mt-2 group-hover:text-purple-400 transition-colors">Senior Multimedia Specialist</h3>
+          <p class="text-white/25 text-[10px] tracking-wider uppercase mt-1">PixelForge — Dhaka</p>
+          <p class="text-white/30 text-sm mt-2 leading-relaxed">Combined photography, video editing, and web development skills to create comprehensive digital campaigns.</p>
+        </div>
+        <div class="absolute left-2.5 md:left-1/2 md:-translate-x-1/2 top-0 w-3 h-3 rounded-full bg-purple-500 border-2 border-black z-10 group-hover:scale-150 transition-transform"></div>
+        <div class="md:w-1/2 md:pr-12 hidden md:block"></div>
+      </div>
+      <div class="au d2 relative flex flex-col md:flex-row items-start mb-16 group">
+        <div class="md:w-1/2 md:pr-12 md:text-right pl-12 md:pl-0">
+          <span class="text-pink-400 text-xs font-semibold tracking-wider uppercase">2020 — 2022</span>
+          <h3 class="text-xl font-bold mt-2 group-hover:text-pink-400 transition-colors">Visual Content Creator</h3>
+          <p class="text-white/25 text-[10px] tracking-wider uppercase mt-1">CodeCraft — Dhaka</p>
+          <p class="text-white/30 text-sm mt-2 leading-relaxed">Focused on photography and video production while developing web platforms to showcase visual content.</p>
+        </div>
+        <div class="absolute left-2.5 md:left-1/2 md:-translate-x-1/2 top-0 w-3 h-3 rounded-full bg-pink-500 border-2 border-black z-10 group-hover:scale-150 transition-transform"></div>
+        <div class="md:w-1/2 md:pl-12 hidden md:block"></div>
+      </div>
+      <div class="au d3 relative flex flex-col md:flex-row-reverse items-start group">
+        <div class="md:w-1/2 md:pl-12 pl-12">
+          <span class="text-orange-400 text-xs font-semibold tracking-wider uppercase">SELF</span>
+          <h3 class="text-xl font-bold mt-2 group-hover:text-orange-400 transition-colors">MULTI-DISCIPLINARY CREATIVE</h3>
+          <p class="text-white/25 text-[10px] tracking-wider uppercase mt-1">EVERY WHERE</p>
+          <p class="text-white/30 text-sm mt-2 leading-relaxed">Developed my unique skill set across four creative disciplines, allowing me to offer comprehensive solutions.</p>
+        </div>
+        <div class="absolute left-2.5 md:left-1/2 md:-translate-x-1/2 top-0 w-4 h-4 rounded-full bg-orange-400 border-2 border-black z-10" style="animation:pulse 2s ease-in-out infinite"></div>
+        <div class="md:w-1/2 md:pr-12 hidden md:block"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== TESTIMONIALS ==================== -->
+<section class="relative z-10 py-28 px-6">
+  <div class="max-w-6xl mx-auto">
+    <div class="text-center mb-14">
+      <p class="au text-xs tracking-[5px] uppercase text-teal-400/60 mb-4">06 — Testimonials</p>
+      <h2 class="au d1 text-4xl md:text-5xl font-bold tracking-tight">Client <span class="grad-teal">Reviews</span></h2>
+    </div>
+    <div class="grid md:grid-cols-3 gap-5">
+      <div class="au glass glass-glow rounded-3xl p-7">
+        <div class="flex gap-1 mb-4"><i data-lucide="star" class="w-3.5 h-3.5 text-blue-400 fill-blue-400"></i><i data-lucide="star" class="w-3.5 h-3.5 text-blue-400 fill-blue-400"></i><i data-lucide="star" class="w-3.5 h-3.5 text-blue-400 fill-blue-400"></i><i data-lucide="star" class="w-3.5 h-3.5 text-blue-400 fill-blue-400"></i><i data-lucide="star" class="w-3.5 h-3.5 text-blue-400 fill-blue-400"></i></div>
+        <p class="text-white/35 text-sm leading-relaxed">"Mehatik's photography captured our products in ways we never imagined. The images significantly increased our online sales, and his web development skills created a perfect platform to showcase them."</p>
+        <div class="mt-5 flex items-center gap-3"><div class="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500/30 to-purple-500/30 flex items-center justify-center text-[10px] font-bold text-blue-300">SK</div><div><p class="text-xs font-semibold">Sarah Kim</p><p class="text-[9px] text-white/20">CEO, TechVenture</p></div></div>
+      </div>
+      <div class="au d1 glass glass-glow rounded-3xl p-7">
+        <div class="flex gap-1 mb-4"><i data-lucide="star" class="w-3.5 h-3.5 text-purple-400 fill-purple-400"></i><i data-lucide="star" class="w-3.5 h-3.5 text-purple-400 fill-purple-400"></i><i data-lucide="star" class="w-3.5 h-3.5 text-purple-400 fill-purple-400"></i><i data-lucide="star" class="w-3.5 h-3.5 text-purple-400 fill-purple-400"></i><i data-lucide="star" class="w-3.5 h-3.5 text-purple-400 fill-purple-400"></i></div>
+        <p class="text-white/35 text-sm leading-relaxed">"Having one person handle our brand's photography, video content, website, and marketing materials ensured perfect consistency across all touchpoints. Mehatik's versatility is truly remarkable."</p>
+        <div class="mt-5 flex items-center gap-3"><div class="w-9 h-9 rounded-full bg-gradient-to-br from-purple-500/30 to-pink-500/30 flex items-center justify-center text-[10px] font-bold text-purple-300">MR</div><div><p class="text-xs font-semibold">Marcus Reid</p><p class="text-[9px] text-white/20">CTO, Luxe Market</p></div></div>
+      </div>
+      <div class="au d2 glass glass-glow rounded-3xl p-7">
+        <div class="flex gap-1 mb-4"><i data-lucide="star" class="w-3.5 h-3.5 text-pink-400 fill-pink-400"></i><i data-lucide="star" class="w-3.5 h-3.5 text-pink-400 fill-pink-400"></i><i data-lucide="star" class="w-3.5 h-3.5 text-pink-400 fill-pink-400"></i><i data-lucide="star" class="w-3.5 h-3.5 text-pink-400 fill-pink-400"></i><i data-lucide="star" class="w-3.5 h-3.5 text-pink-400 fill-pink-400"></i></div>
+        <p class="text-white/35 text-sm leading-relaxed">"The promotional video Mehatik created for our product launch was phenomenal. His editing skills transformed our raw footage into a cinematic masterpiece that went viral."</p>
+        <div class="mt-5 flex items-center gap-3"><div class="w-9 h-9 rounded-full bg-gradient-to-br from-pink-500/30 to-orange-500/30 flex items-center justify-center text-[10px] font-bold text-pink-300">LT</div><div><p class="text-xs font-semibold">Lisa Tanaka</p><p class="text-[9px] text-white/20">Product Lead, FlowState</p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== CONTACT ==================== -->
+<section id="contact" class="relative z-10 py-32 px-6">
+  <div class="max-w-3xl mx-auto text-center">
+    <p class="au text-xs tracking-[5px] uppercase text-blue-400/60 mb-6">07 — Contact</p>
+    <h2 class="au d1 text-4xl md:text-6xl font-bold tracking-tight">Let's create <span class="liquid-text">together.</span></h2>
+    <p class="au d2 text-white/35 mt-5 max-w-lg mx-auto text-sm leading-relaxed">Whether you need stunning photography, compelling videos, a high-performance website, or eye-catching designs - I'm ready to bring your vision to life.</p>
+    <form id="cForm" class="au d3 mt-10 text-left space-y-5 max-w-lg mx-auto">
+      <div class="grid md:grid-cols-2 gap-5">
+        <div><label class="text-[9px] tracking-[3px] uppercase text-white/20 block mb-2">Name</label><input type="text" placeholder="Your name" required class="w-full glass rounded-xl px-5 py-3.5 text-sm text-white placeholder-white/15 focus:border-blue-500/40 focus:outline-none transition-colors border border-transparent" style="font-family:'Outfit'"></div>
+        <div><label class="text-[9px] tracking-[3px] uppercase text-white/20 block mb-2">Email</label><input type="email" placeholder="your@email.com" required class="w-full glass rounded-xl px-5 py-3.5 text-sm text-white placeholder-white/15 focus:border-blue-500/40 focus:outline-none transition-colors border border-transparent" style="font-family:'Outfit'"></div>
+      </div>
+      <div><label class="text-[9px] tracking-[3px] uppercase text-white/20 block mb-2">Service Needed</label><select class="w-full glass rounded-xl px-5 py-3.5 text-sm text-white/40 focus:border-blue-500/40 focus:outline-none transition-colors appearance-none cursor-pointer border border-transparent" style="font-family:'Outfit'"><option value="">Select a service</option><option>Photography</option><option>Video Editing</option><option>Web Development</option><option>Graphics Design</option><option>Multiple Services</option></select></div>
+      <div><label class="text-[9px] tracking-[3px] uppercase text-white/20 block mb-2">Message</label><textarea rows="5" placeholder="Tell me about your project..." required class="w-full glass rounded-xl px-5 py-3.5 text-sm text-white placeholder-white/15 focus:border-blue-500/40 focus:outline-none transition-colors resize-none border border-transparent" style="font-family:'Outfit'"></textarea></div>
+      <button type="submit" class="w-full py-4 rounded-xl bg-white text-black font-semibold text-sm tracking-wide hover:bg-white/90 transition-all duration-300 hover:scale-[1.02]">Send Message</button>
+    </form>
+    <div class="au d4 mt-10 flex flex-wrap justify-center gap-6">
+      <a href="mailto:hello@mehatik.com" class="text-white/25 hover:text-white transition-colors flex items-center gap-2 text-xs"><i data-lucide="mail" class="w-4 h-4"></i> hello@mehatik.com</a>
+      <a href="#" class="text-white/25 hover:text-white transition-colors flex items-center gap-2 text-xs"><i data-lucide="instagram" class="w-4 h-4"></i> @mehatik</a>
+      <a href="#" class="text-white/25 hover:text-white transition-colors flex items-center gap-2 text-xs"><i data-lucide="linkedin" class="w-4 h-4"></i> /in/mehatik</a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="relative z-10 py-10 px-6 border-t border-white/5">
+  <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+    <div class="flex items-center gap-2.5">
+      <div class="w-6 h-6 rounded-md bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white text-[8px] font-bold">MEH</div>
+      <span class="text-xs text-white/20">© 2024 Mehatik. All rights reserved.</span>
+    </div>
+    <div class="flex items-center gap-6">
+      <a href="#" class="text-white/20 hover:text-white transition-colors"><i data-lucide="instagram" class="w-4 h-4"></i></a>
+      <a href="#" class="text-white/20 hover:text-white transition-colors"><i data-lucide="youtube" class="w-4 h-4"></i></a>
+      <a href="#" class="text-white/20 hover:text-white transition-colors"><i data-lucide="dribbble" class="w-4 h-4"></i></a>
+      <a href="#" class="text-white/20 hover:text-white transition-colors"><i data-lucide="github" class="w-4 h-4"></i></a>
+      <a href="#" class="text-white/20 hover:text-white transition-colors"><i data-lucide="linkedin" class="w-4 h-4"></i></a>
+    </div>
+  </div>
+</footer>
+
+<script>
+// Initialize Lucide icons
+lucide.createIcons();
+
+// Custom cursor
+const cDot = document.getElementById('cDot');
+const cRing = document.getElementById('cRing');
+const cGlow = document.getElementById('cGlow');
+let mouseX = 0, mouseY = 0;
+
+document.addEventListener('mousemove', e => {
+  mouseX = e.clientX;
+  mouseY = e.clientY;
+  cDot.style.left = mouseX - 4 + 'px';
+  cDot.style.top = mouseY - 4 + 'px';
+  cRing.style.left = mouseX - 20 + 'px';
+  cRing.style.top = mouseY - 20 + 'px';
+  cGlow.style.left = mouseX + 'px';
+  cGlow.style.top = mouseY + 'px';
+});
+
+// Navbar scroll effect
+const nav = document.getElementById('nav');
+window.addEventListener('scroll', () => {
+  nav.classList.toggle('scrolled', window.scrollY > 50);
+});
+
+// Mobile menu
+const mobBtn = document.getElementById('mobBtn');
+const mobClose = document.getElementById('mobClose');
+const mobMenu = document.getElementById('mobMenu');
+
+mobBtn.addEventListener('click', () => {
+  mobMenu.classList.remove('hidden');
+  mobMenu.classList.add('flex');
+});
+
+mobClose.addEventListener('click', () => {
+  mobMenu.classList.add('hidden');
+  mobMenu.classList.remove('flex');
+});
+
+// Close mobile menu on link click
+document.querySelectorAll('.ml').forEach(link => {
+  link.addEventListener('click', () => {
+    mobMenu.classList.add('hidden');
+    mobMenu.classList.remove('flex');
+  });
+});
+
+// Animation observer
+const observerOptions = {
+  threshold: 0.1,
+  rootMargin: '0px 0px -50px 0px'
+};
+
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('vis');
+      
+      // Animate progress bars
+      const progressBars = entry.target.querySelectorAll('.liq-progress-fill');
+      progressBars.forEach(bar => {
+        const width = bar.getAttribute('data-w');
+        if (width) {
+          setTimeout(() => {
+            bar.style.width = width;
+          }, 500);
+        }
+      });
+    }
+  });
+}, observerOptions);
+
+document.querySelectorAll('.au').forEach(el => {
+  observer.observe(el);
+});
+
+// Tilt effect
+document.querySelectorAll('.tilt').forEach(card => {
+  card.addEventListener('mousemove', e => {
+    const rect = card.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const centerX = rect.width / 2;
+    const centerY = rect.height / 2;
+    const rotateX = (y - centerY) / 20;
+    const rotateY = (centerX - x) / 20;
+    
+    card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02,1.02,1.02)`;
+  });
+  
+  card.addEventListener('mouseleave', () => {
+    card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) scale3d(1,1,1)';
+  });
+});
+
+// Portfolio filter
+const filterButtons = document.querySelectorAll('.portfolio-filter');
+const portfolioItems = document.querySelectorAll('.portfolio-item');
+
+filterButtons.forEach(button => {
+  button.addEventListener('click', () => {
+    // Update active button
+    filterButtons.forEach(btn => btn.classList.remove('active'));
+    button.classList.add('active');
+    
+    const filter = button.getAttribute('data-filter');
+    
+    portfolioItems.forEach(item => {
+      if (filter === 'all' || item.getAttribute('data-category') === filter) {
+        item.style.display = 'block';
+        setTimeout(() => {
+          item.style.opacity = '1';
+          item.style.transform = 'translateY(0)';
+        }, 10);
+      } else {
+        item.style.opacity = '0';
+        item.style.transform = 'translateY(20px)';
+        setTimeout(() => {
+          item.style.display = 'none';
+        }, 300);
+      }
+    });
+  });
+});
+
+// Add transition styles to portfolio items
+portfolioItems.forEach(item => {
+  item.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+});
+
+// Form submission
+const contactForm = document.getElementById('cForm');
+contactForm.addEventListener('submit', e => {
+  e.preventDefault();
+  
+  // Create success message
+  const successMessage = document.createElement('div');
+  successMessage.className = 'mt-4 p-4 rounded-xl glass text-center text-sm text-green-400';
+  successMessage.textContent = 'Thank you for your message! I\'ll get back to you soon.';
+  
+  // Replace form with success message
+  contactForm.innerHTML = '';
+  contactForm.appendChild(successMessage);
+});
+
+// Three.js background
+const canvas = document.getElementById('heroCanvas');
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+// Particles
+const particlesGeometry = new THREE.BufferGeometry();
+const particlesCount = 1500;
+const posArray = new Float32Array(particlesCount * 3);
+
+for(let i = 0; i < particlesCount * 3; i++) {
+  posArray[i] = (Math.random() - 0.5) * 15;
+}
+
+particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+const particlesMaterial = new THREE.PointsMaterial({
+  size: 0.01,
+  color: 0x2997ff,
+  transparent: true,
+  opacity: 0.6,
+  blending: THREE.AdditiveBlending
+});
+
+const particlesMesh = new THREE.Points(particlesGeometry, particlesMaterial);
+scene.add(particlesMesh);
+
+// Connecting lines
+const linesMaterial = new THREE.LineBasicMaterial({
+  color: 0x2997ff,
+  transparent: true,
+  opacity: 0.05
+});
+
+const linesGeometry = new THREE.BufferGeometry();
+const linesCount = 100;
+const linesPosArray = new Float32Array(linesCount * 6);
+
+for(let i = 0; i < linesCount * 6; i += 6) {
+  linesPosArray[i] = (Math.random() - 0.5) * 15;
+  linesPosArray[i+1] = (Math.random() - 0.5) * 15;
+  linesPosArray[i+2] = (Math.random() - 0.5) * 15;
+  linesPosArray[i+3] = linesPosArray[i] + (Math.random() - 0.5) * 2;
+  linesPosArray[i+4] = linesPosArray[i+1] + (Math.random() - 0.5) * 2;
+  linesPosArray[i+5] = linesPosArray[i+2] + (Math.random() - 0.5) * 2;
+}
+
+linesGeometry.setAttribute('position', new THREE.BufferAttribute(linesPosArray, 3));
+const linesMesh = new THREE.LineSegments(linesGeometry, linesMaterial);
+scene.add(linesMesh);
+
+camera.position.z = 5;
+
+// Mouse position for parallax
+let targetX = 0;
+let targetY = 0;
+
+document.addEventListener('mousemove', (event) => {
+  targetX = (event.clientX / window.innerWidth) * 2 - 1;
+  targetY = -(event.clientY / window.innerHeight) * 2 + 1;
+});
+
+// Animation loop
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  
+  const elapsedTime = clock.getElapsedTime();
+  
+  // Rotate particles
+  particlesMesh.rotation.y = elapsedTime * 0.05;
+  particlesMesh.rotation.x = elapsedTime * 0.02;
+  
+  // Rotate lines
+  linesMesh.rotation.y = elapsedTime * 0.03;
+  linesMesh.rotation.x = elapsedTime * 0.01;
+  
+  // Parallax effect
+  particlesMesh.position.x += (targetX * 0.5 - particlesMesh.position.x) * 0.05;
+  particlesMesh.position.y += (targetY * 0.5 - particlesMesh.position.y) * 0.05;
+  
+  linesMesh.position.x += (targetX * 0.3 - linesMesh.position.x) * 0.05;
+  linesMesh.position.y += (targetY * 0.3 - linesMesh.position.y) * 0.05;
+  
+  renderer.render(scene, camera);
+}
+
+animate();
+
+// Handle window resize
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// Typing effect
+const typingText = document.getElementById('typingText');
+const roles = ['Mehatik', 'a Photographer', 'a Video Editor', 'a Web Developer', 'a Designer'];
+let roleIndex = 0;
+let charIndex = 0;
+let isDeleting = false;
+let typingSpeed = 100;
+
+function typeEffect() {
+  const currentRole = roles[roleIndex];
+  
+  if (isDeleting) {
+    typingText.textContent = currentRole.substring(0, charIndex - 1);
+    charIndex--;
+    typingSpeed = 50;
+  } else {
+    typingText.textContent = currentRole.substring(0, charIndex + 1);
+    charIndex++;
+    typingSpeed = 100;
+  }
+  
+  if (!isDeleting && charIndex === currentRole.length) {
+    typingSpeed = 2000; // Pause at end
+    isDeleting = true;
+  } else if (isDeleting && charIndex === 0) {
+    isDeleting = false;
+    roleIndex = (roleIndex + 1) % roles.length;
+    typingSpeed = 500; // Pause before typing next role
+  }
+  
+  setTimeout(typeEffect, typingSpeed);
+}
+
+typeEffect();
+</script>
+</body>
+</html>
